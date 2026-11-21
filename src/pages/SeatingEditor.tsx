@@ -17,45 +17,58 @@ interface LocationState {
   students?: StudentRecord[];
 }
 
-// Find a student's name using common Bromcom column headings
-function getStudentName(student: StudentRecord, index: number): string {
-  const keys = Object.keys(student);
+const STAGE_WIDTH = 1780;
+const STAGE_HEIGHT = 1400;
+const DESK_WIDTH = 150;
+const DESK_HEIGHT = 100;
 
-  const findValue = (possibleNames: string[]) => {
-    const key = keys.find((item) =>
-      possibleNames.includes(item.toLowerCase().replace(/[^a-z0-9]/g, "")),
-    );
-
-    return key ? student[key]?.trim() : "";
-  };
-
-  const firstName = findValue([
-    "firstname",
-    "forename",
-    "preferredfirstname",
-    "knownas",
-  ]);
-
-  const lastName = findValue(["lastname", "surname", "familyname"]);
-
-  const fullName = findValue(["studentname", "fullname", "name", "pupilname"]);
-
-  const combinedName = [firstName, lastName].filter(Boolean).join(" ");
-
-  return combinedName || fullName || `Student ${index + 1}`;
+// Normalise column headings so Bromcom headings can be matched reliably.
+function normalise(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-// Find a student's ID
-function getStudentId(student: StudentRecord): string {
-  const keys = Object.keys(student);
-
-  const idKey = keys.find((key) =>
-    ["studentid", "pupilid", "upn", "admissionnumber"].includes(
-      key.toLowerCase().replace(/[^a-z0-9]/g, ""),
-    ),
+function getField(student: StudentRecord, heading: string): string {
+  const key = Object.keys(student).find(
+    (item) => normalise(item) === normalise(heading),
   );
 
-  return idKey ? student[idKey] : "";
+  return key ? String(student[key] ?? "").trim() : "";
+}
+
+function getStudentName(student: StudentRecord, index: number): string {
+  return (
+    getField(student, "Students") ||
+    getField(student, "Student Name") ||
+    getField(student, "Full Name") ||
+    `Student ${String(index + 1).padStart(2, "0")}`
+  );
+}
+
+function getStudentId(student: StudentRecord): string {
+  return getField(student, "AdmissionNo") || getField(student, "UPN") || "";
+}
+
+function isYes(value: string): boolean {
+  return ["y", "yes", "true", "1"].includes(value.trim().toLowerCase());
+}
+
+function hasSEN(student: StudentRecord): boolean {
+  const status = getField(student, "SEN Status Name");
+  const need = getField(student, "SEN Need Name");
+
+  return (
+    (status !== "" && !["n", "no", "none"].includes(status.toLowerCase())) ||
+    need !== ""
+  );
+}
+
+function createInitialDesks(): Desk[] {
+  return Array.from({ length: 40 }, (_, index) => ({
+    id: index + 1,
+    x: 40 + (index % 5) * 330,
+    y: 110 + Math.floor(index / 5) * 150,
+    studentIndex: null,
+  }));
 }
 
 function SeatingEditor() {
@@ -64,23 +77,42 @@ function SeatingEditor() {
   const students: StudentRecord[] =
     (location.state as LocationState | null)?.students ?? [];
 
-  const [desks, setDesks] = useState<Desk[]>([]);
+  const [desks, setDesks] = useState<Desk[]>(createInitialDesks);
   const [selectedDeskId, setSelectedDeskId] = useState<number | null>(null);
-  const [nextDeskId, setNextDeskId] = useState(1);
-  const [frontPosition, setFrontPosition] = useState({ x: 300, y: 25 });
+  const [nextDeskId, setNextDeskId] = useState(41);
+  const [frontPosition, setFrontPosition] = useState({ x: 650, y: 25 });
+  const [firstFive, setFirstFive] = useState<(number | null)[]>([
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
+  const [manualStrategies, setManualStrategies] = useState("");
+  const [showStrategyEditor, setShowStrategyEditor] = useState(false);
 
   const selectedDesk = desks.find((desk) => desk.id === selectedDeskId);
+
+  const selectedStudent =
+    selectedDesk?.studentIndex !== null &&
+    selectedDesk?.studentIndex !== undefined
+      ? students[selectedDesk.studentIndex]
+      : undefined;
 
   const assignedStudentIndexes = desks
     .map((desk) => desk.studentIndex)
     .filter((index): index is number => index !== null);
 
-  // Add a new desk
+  const seatedCount = assignedStudentIndexes.length;
+
+  // Add another seat.
   const addDesk = () => {
+    const index = desks.length;
+
     const newDesk: Desk = {
       id: nextDeskId,
-      x: 20 + (desks.length % 10) * 130,
-      y: 90 + Math.floor(desks.length / 10) * 100,
+      x: 40 + (index % 5) * 330,
+      y: 110 + Math.floor(index / 5) * 150,
       studentIndex: null,
     };
 
@@ -89,77 +121,69 @@ function SeatingEditor() {
     setNextDeskId((previous) => previous + 1);
   };
 
-  // Automatically arrange desks into different classroom layouts
+  // Arrange the existing seats.
   const arrangeDesks = (layout: "rows" | "pairs" | "u-shape") => {
     setDesks((previousDesks) =>
       previousDesks.map((desk, index) => {
         let x = 40;
-        let y = 90;
+        let y = 110;
 
         if (layout === "rows") {
-          const column = index % 5;
-          const row = Math.floor(index / 5);
-
-          x = 40 + column * 175;
-          y = 90 + row * 120;
+          x = 40 + (index % 5) * 330;
+          y = 110 + Math.floor(index / 5) * 150;
         }
 
         if (layout === "pairs") {
           const pair = Math.floor(index / 2);
           const position = index % 2;
-
           const column = pair % 3;
           const row = Math.floor(pair / 3);
 
-          x = 60 + column * 290;
-          y = 100 + row * 170 + position * 85;
+          x = 60 + column * 540;
+          y = 110 + row * 160 + position * 75;
         }
 
         if (layout === "u-shape") {
           const total = previousDesks.length;
-          const sideCount = Math.ceil((total - 2) / 2);
+          const sideCount = Math.ceil(total * 0.375);
+          const bottomCount = total - sideCount * 2;
 
-          if (index === 0) {
-            x = 250;
-            y = 70;
-          } else if (index === total - 1) {
-            x = 425;
-            y = 70;
-          } else if (index <= sideCount) {
+          if (index < sideCount) {
+            const position = index / Math.max(sideCount - 1, 1);
             x = 40;
-            y = 70 + index * 100;
+            y = 100 + position * 1000;
+          } else if (index < sideCount * 2) {
+            const position = (index - sideCount) / Math.max(sideCount - 1, 1);
+            x = 1580;
+            y = 100 + position * 1000;
           } else {
-            const rightIndex = index - sideCount - 1;
-            x = 800;
-            y = 70 + rightIndex * 100;
+            const bottomIndex = index - sideCount * 2;
+            x = 200 + bottomIndex * (1350 / Math.max(bottomCount - 1, 1));
+            y = 1150;
           }
         }
 
-        return {
-          ...desk,
-          x,
-          y,
-        };
+        return { ...desk, x, y };
       }),
     );
   };
 
-  // Move a desk
+  // Move a seat while keeping its student assigned.
   const moveDesk = (id: number, x: number, y: number) => {
     setDesks((previous) =>
       previous.map((desk) =>
         desk.id === id
           ? {
               ...desk,
-              x: Math.max(10, Math.min(x, 1630)),
-              y: Math.max(60, Math.min(y, 1280)),
+              x: Math.max(10, Math.min(x, STAGE_WIDTH - DESK_WIDTH - 10)),
+              y: Math.max(70, Math.min(y, STAGE_HEIGHT - DESK_HEIGHT - 10)),
             }
           : desk,
       ),
     );
   };
 
-  // Assign a student to the selected desk
+  // Assign a student to the selected seat.
   const assignStudent = (value: string) => {
     if (selectedDeskId === null) return;
 
@@ -180,7 +204,6 @@ function SeatingEditor() {
     );
   };
 
-  // Remove selected desk
   const removeDesk = () => {
     if (selectedDeskId === null) return;
 
@@ -191,9 +214,35 @@ function SeatingEditor() {
     setSelectedDeskId(null);
   };
 
-  const seatedCount = assignedStudentIndexes.length;
+  // Select up to five different students.
+  const updateFirstFive = (position: number, value: string) => {
+    const studentIndex = value === "" ? null : Number(value);
 
-  // Show this if no students have been imported
+    setFirstFive((previous) =>
+      previous.map((item, index) => (index === position ? studentIndex : item)),
+    );
+  };
+
+  const usedFirstFive = firstFive.filter(
+    (item): item is number => item !== null,
+  );
+
+  // Gather SEN information and strategies from Bromcom.
+  const senStudents = students
+    .map((student, index) => ({
+      student,
+      index,
+      name: getStudentName(student, index),
+      need: getField(student, "SEN Need Name"),
+      status: getField(student, "SEN Status Name"),
+      strategy1: getField(student, "UDF_SENST1"),
+      strategy2: getField(student, "UDF_SENST2"),
+    }))
+    .filter(
+      (item) =>
+        item.need || item.strategy1 || item.strategy2 || hasSEN(item.student),
+    );
+
   if (students.length === 0) {
     return (
       <div className="seating-empty">
@@ -202,7 +251,6 @@ function SeatingEditor() {
         <p>
           Please import your Bromcom CSV file before creating a seating plan.
         </p>
-
         <Link to="/import-students" className="back-to-import">
           Import students
         </Link>
@@ -212,12 +260,11 @@ function SeatingEditor() {
 
   return (
     <div className="seating-page">
-      {/* Page header */}
       <header className="seating-header">
         <div>
           <p className="page-eyebrow">CLASSROOM MANAGEMENT</p>
           <h1>Classroom seating plan</h1>
-          <p>Arrange desks and assign students to their seats.</p>
+          <p>Arrange seats and assign students to your classroom.</p>
         </div>
 
         <div className="seating-header-count">
@@ -227,12 +274,11 @@ function SeatingEditor() {
       </header>
 
       <div className="seating-workspace">
-        {/* Classroom area */}
         <main className="classroom-panel">
           <div className="classroom-toolbar">
             <div>
               <h2>Classroom layout</h2>
-              <p>Drag desks to arrange your classroom.</p>
+              <p>Drag seats to arrange your classroom.</p>
             </div>
 
             <div className="layout-controls">
@@ -241,8 +287,7 @@ function SeatingEditor() {
                 className="layout-button"
                 onClick={() => arrangeDesks("rows")}
               >
-                <LayoutGrid size={16} />
-                Rows
+                <LayoutGrid size={16} /> Rows
               </button>
 
               <button
@@ -266,38 +311,35 @@ function SeatingEditor() {
                 className="add-desk-button"
                 onClick={addDesk}
               >
-                <Plus size={18} />
-                Add desk
+                <Plus size={18} /> Add seat
               </button>
             </div>
           </div>
 
           <div className="classroom-canvas">
-            <Stage width={1780} height={1400}>
+            <Stage width={STAGE_WIDTH} height={STAGE_HEIGHT}>
               <Layer>
-                {/* Classroom boundary */}
                 <Rect
                   x={10}
                   y={10}
-                  width={1800}
-                  height={1380}
+                  width={STAGE_WIDTH - 20}
+                  height={STAGE_HEIGHT - 20}
                   fill="#f8fafc"
                   stroke="#cbd5e1"
                   strokeWidth={3}
                   cornerRadius={12}
                 />
 
-                {/* Front of classroom */}
                 <Group
                   x={frontPosition.x}
                   y={frontPosition.y}
                   draggable
-                  onDragEnd={(event) => {
+                  onDragEnd={(event) =>
                     setFrontPosition({
                       x: event.target.x(),
                       y: event.target.y(),
-                    });
-                  }}
+                    })
+                  }
                 >
                   <Rect
                     width={400}
@@ -305,7 +347,6 @@ function SeatingEditor() {
                     fill="#64748b"
                     cornerRadius={4}
                   />
-
                   <Text
                     y={20}
                     width={400}
@@ -316,17 +357,41 @@ function SeatingEditor() {
                   />
                 </Group>
 
-                {/* Desks */}
                 {desks.map((desk) => {
                   const student =
                     desk.studentIndex !== null
                       ? students[desk.studentIndex]
                       : undefined;
 
-                  const studentName =
-                    student && desk.studentIndex !== null
-                      ? getStudentName(student, desk.studentIndex)
-                      : "Empty desk";
+                  const name = student
+                    ? getStudentName(student, desk.studentIndex!)
+                    : "Empty seat";
+
+                  const readingAge = student
+                    ? getField(student, "SAS - Autumn 2 - 10 - Reading")
+                    : "";
+
+                  const senStatus = student
+                    ? getField(student, "SEN Status Name")
+                    : "";
+
+                  const hml = student
+                    ? getField(student, "HML - Baseline - 7 - Baseline")
+                    : "";
+
+                  const eal = student
+                    ? isYes(getField(student, "English Additional Language"))
+                    : false;
+
+                  const sen = student ? hasSEN(student) : false;
+
+                  const pupilPremium = student
+                    ? isYes(getField(student, "Pupil Premium"))
+                    : false;
+
+                  const freeSchoolMeals = student
+                    ? isYes(getField(student, "Free School Meal"))
+                    : false;
 
                   return (
                     <Group
@@ -336,49 +401,90 @@ function SeatingEditor() {
                       draggable
                       onClick={() => setSelectedDeskId(desk.id)}
                       onTap={() => setSelectedDeskId(desk.id)}
-                      onDragEnd={(event) => {
-                        moveDesk(desk.id, event.target.x(), event.target.y());
-                      }}
+                      onDragEnd={(event) =>
+                        moveDesk(desk.id, event.target.x(), event.target.y())
+                      }
                     >
                       <Rect
-                        width={120}
-                        height={70}
+                        width={DESK_WIDTH}
+                        height={DESK_HEIGHT}
                         fill={
                           selectedDeskId === desk.id
                             ? "#dbeafe"
                             : student
-                              ? "#dcfce7"
-                              : "#ffffff"
+                              ? "#ffffff"
+                              : "#f1f5f9"
                         }
                         stroke={
                           selectedDeskId === desk.id ? "#2563eb" : "#94a3b8"
                         }
-                        strokeWidth={2}
-                        cornerRadius={10}
+                        strokeWidth={selectedDeskId === desk.id ? 3 : 1.5}
+                        cornerRadius={8}
                       />
 
                       <Text
                         x={5}
-                        y={12}
-                        width={140}
-                        text={`Desk ${desk.id}`}
+                        y={7}
+                        width={DESK_WIDTH - 10}
+                        text={name}
                         fontSize={13}
                         fontStyle="bold"
-                        fill="#475569"
+                        fill="#0f172a"
+                        align="center"
+                        ellipsis
+                      />
+
+                      <Text
+                        x={5}
+                        y={31}
+                        width={DESK_WIDTH - 10}
+                        text={student ? `RA: ${readingAge || "—"}` : "RA: —"}
+                        fontSize={11}
+                        fill="#334155"
                         align="center"
                       />
 
                       <Text
                         x={5}
-                        y={35}
-                        width={140}
-                        height={35}
-                        text={studentName}
-                        fontSize={12}
-                        fill="#0f172a"
+                        y={47}
+                        width={DESK_WIDTH - 10}
+                        text={`SEN: ${student ? senStatus || "—" : "—"}   HML: ${hml || "—"}`}
+                        fontSize={11}
+                        fill="#334155"
                         align="center"
-                        verticalAlign="middle"
-                        wrap="word"
+                      />
+
+                      <Rect
+                        x={15}
+                        y={72}
+                        width={24}
+                        height={13}
+                        fill={eal ? "#F58220" : "#E2E8F0"}
+                        cornerRadius={3}
+                      />
+                      <Rect
+                        x={45}
+                        y={72}
+                        width={24}
+                        height={13}
+                        fill={sen ? "#FFD629" : "#E2E8F0"}
+                        cornerRadius={3}
+                      />
+                      <Rect
+                        x={75}
+                        y={72}
+                        width={24}
+                        height={13}
+                        fill={pupilPremium ? "#70AD47" : "#E2E8F0"}
+                        cornerRadius={3}
+                      />
+                      <Rect
+                        x={105}
+                        y={72}
+                        width={24}
+                        height={13}
+                        fill={freeSchoolMeals ? "#5B9BD5" : "#E2E8F0"}
+                        cornerRadius={3}
                       />
                     </Group>
                   );
@@ -387,26 +493,40 @@ function SeatingEditor() {
             </Stage>
           </div>
 
+          <div className="colour-key">
+            <span>
+              <i className="key-eal" /> EAL
+            </span>
+            <span>
+              <i className="key-sen" /> SEN
+            </span>
+            <span>
+              <i className="key-pp" /> Pupil Premium
+            </span>
+            <span>
+              <i className="key-fsm" /> Free School Meals
+            </span>
+          </div>
+
           <div className="classroom-footer">
-            <span>{desks.length} desks created</span>
+            <span>{desks.length} seats available</span>
             <span>{seatedCount} students seated</span>
+            <span>{desks.length - seatedCount} empty seats</span>
           </div>
         </main>
 
-        {/* Desk settings and student list */}
         <aside className="seating-sidebar">
           <div className="sidebar-heading">
-            <h2>Desk settings</h2>
-            <p>Select a desk to manage its student.</p>
+            <h2>Seat settings</h2>
+            <p>Select a seat to manage its student.</p>
           </div>
 
           {selectedDesk ? (
             <div className="desk-settings">
               <div className="selected-desk">
                 <Armchair size={22} />
-
                 <div>
-                  <strong>Desk {selectedDesk.id}</strong>
+                  <strong>Seat {selectedDesk.id}</strong>
                   <span>
                     {selectedDesk.studentIndex !== null
                       ? "Student assigned"
@@ -423,8 +543,7 @@ function SeatingEditor() {
                 onChange={(event) => assignStudent(event.target.value)}
               >
                 <option value="">No student assigned</option>
-
-                {students.map((student: StudentRecord, index: number) => (
+                {students.map((student, index) => (
                   <option key={index} value={index}>
                     {getStudentName(student, index)}
                     {getStudentId(student) ? ` (${getStudentId(student)})` : ""}
@@ -432,23 +551,57 @@ function SeatingEditor() {
                 ))}
               </select>
 
+              {selectedStudent && (
+                <div className="selected-student-details">
+                  <h3>Student information</h3>
+                  <p>
+                    <strong>Reading Age:</strong>{" "}
+                    {getField(
+                      selectedStudent,
+                      "SAS - Autumn 2 - 10 - Reading",
+                    ) || "—"}
+                  </p>
+                  <p>
+                    <strong>SEN:</strong>{" "}
+                    {getField(selectedStudent, "SEN Status Name") || "—"}
+                  </p>
+                  <p>
+                    <strong>HML:</strong>{" "}
+                    {getField(
+                      selectedStudent,
+                      "HML - Baseline - 7 - Baseline",
+                    ) || "—"}
+                  </p>
+                  <p>
+                    <strong>SEN Need:</strong>{" "}
+                    {getField(selectedStudent, "SEN Need Name") || "—"}
+                  </p>
+                  <p>
+                    <strong>SEN Strategy 1:</strong>{" "}
+                    {getField(selectedStudent, "UDF_SENST1") || "—"}
+                  </p>
+                  <p>
+                    <strong>SEN Strategy 2:</strong>{" "}
+                    {getField(selectedStudent, "UDF_SENST2") || "—"}
+                  </p>
+                </div>
+              )}
+
               <button
                 type="button"
                 className="remove-desk-button"
                 onClick={removeDesk}
               >
-                <Trash2 size={17} />
-                Remove desk
+                <Trash2 size={17} /> Remove seat
               </button>
             </div>
           ) : (
             <div className="no-desk-selected">
               <Armchair size={30} />
-              <p>Select a desk in the classroom to manage it.</p>
+              <p>Select a seat in the classroom to manage it.</p>
             </div>
           )}
 
-          {/* Student list */}
           <div className="student-list-section">
             <h3>Class list</h3>
 
@@ -459,7 +612,6 @@ function SeatingEditor() {
                   {seatedCount}/{students.length}
                 </strong>
               </div>
-
               <div className="progress-track">
                 <div
                   className="progress-fill"
@@ -471,19 +623,17 @@ function SeatingEditor() {
             </div>
 
             <div className="class-list">
-              {students.map((student: StudentRecord, index: number) => {
+              {students.map((student, index) => {
                 const isAssigned = assignedStudentIndexes.includes(index);
 
                 return (
                   <div className="class-list-item" key={index}>
                     <div>
                       <strong>{getStudentName(student, index)}</strong>
-
                       {getStudentId(student) && (
                         <span>{getStudentId(student)}</span>
                       )}
                     </div>
-
                     <span
                       className={
                         isAssigned
@@ -500,6 +650,107 @@ function SeatingEditor() {
           </div>
         </aside>
       </div>
+
+      {/* Classroom information panels - these are not student seats. */}
+      <section className="classroom-information">
+        <div className="information-panel">
+          <h2>SEN Strategies</h2>
+          <p className="panel-description">Strategies imported from Bromcom.</p>
+
+          {senStudents.some((item) => item.strategy1 || item.strategy2) ? (
+            senStudents
+              .filter((item) => item.strategy1 || item.strategy2)
+              .map((item) => (
+                <div className="sen-information-item" key={item.index}>
+                  <strong>{item.name}</strong>
+                  {item.strategy1 && <p>{item.strategy1}</p>}
+                  {item.strategy2 && <p>{item.strategy2}</p>}
+                </div>
+              ))
+          ) : (
+            <p>No SEN strategies were supplied in the imported data.</p>
+          )}
+
+          <button
+            type="button"
+            className="layout-button"
+            onClick={() => setShowStrategyEditor((previous) => !previous)}
+          >
+            {showStrategyEditor ? "Close editor" : "Add classroom strategy"}
+          </button>
+
+          {showStrategyEditor && (
+            <div className="strategy-editor">
+              <textarea
+                value={manualStrategies}
+                onChange={(event) => setManualStrategies(event.target.value)}
+                placeholder="Write additional classroom strategies here..."
+                rows={4}
+              />
+              <p className="panel-description">
+                These notes are currently held in this page's state. Saving them
+                permanently will be added later.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="information-panel">
+          <h2>SEN Needs</h2>
+          <p className="panel-description">
+            Needs recorded in the Bromcom SEN Need Name column.
+          </p>
+
+          {senStudents.filter((item) => item.need).length > 0 ? (
+            senStudents
+              .filter((item) => item.need)
+              .map((item) => (
+                <div className="sen-information-item" key={item.index}>
+                  <strong>{item.name}</strong>
+                  <p>{item.need}</p>
+                </div>
+              ))
+          ) : (
+            <p>No SEN needs were supplied in the imported data.</p>
+          )}
+        </div>
+
+        <div className="information-panel">
+          <h2>First Five</h2>
+          <p className="panel-description">
+            Select five students for your First Five group.
+          </p>
+
+          {firstFive.map((studentIndex, position) => (
+            <div className="first-five-row" key={position}>
+              <label htmlFor={`first-five-${position}`}>{position + 1}.</label>
+              <select
+                id={`first-five-${position}`}
+                value={studentIndex ?? ""}
+                onChange={(event) =>
+                  updateFirstFive(position, event.target.value)
+                }
+              >
+                <option value="">Choose a student</option>
+                {students.map((student, index) => (
+                  <option
+                    key={index}
+                    value={index}
+                    disabled={
+                      usedFirstFive.includes(index) && studentIndex !== index
+                    }
+                  >
+                    {getStudentName(student, index)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+          <p className="panel-description">
+            {usedFirstFive.length} of 5 students selected.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
