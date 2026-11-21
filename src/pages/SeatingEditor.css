@@ -370,3 +370,145 @@
   }
 }
 
+
+/* Colour key */
+.colour-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 18px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.colour-key span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.colour-key i {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border-radius: 3px;
+}
+
+.key-eal { background: #F58220; }
+.key-sen { background: #FFD629; }
+.key-pp { background: #70AD47; }
+.key-fsm { background: #5B9BD5; }
+
+/* Additional classroom information */
+.classroom-information {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+  align-items: start;
+}
+
+.information-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.information-panel h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: #1e293b;
+}
+
+.panel-description {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.sen-information-item {
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 0;
+}
+
+.sen-information-item strong {
+  display: block;
+  font-size: 13px;
+  color: #1e293b;
+  margin-bottom: 5px;
+}
+
+.sen-information-item p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #475569;
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+.strategy-editor {
+  margin-top: 14px;
+}
+
+.strategy-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.first-five-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.first-five-row label {
+  font-weight: 700;
+  color: #475569;
+  min-width: 18px;
+}
+
+.first-five-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.selected-student-details {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 12px;
+  margin-top: 16px;
+}
+
+.selected-student-details h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.selected-student-details p {
+  margin: 7px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+  .classroom-information {
+    grid-template-columns: 1fr;
+  }
+}
+
