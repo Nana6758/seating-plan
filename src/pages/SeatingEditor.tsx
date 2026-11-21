@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Stage, Layer, Group, Rect, Text } from "react-konva";
-import { Plus, Trash2, Armchair, Users } from "lucide-react";
+import { Plus, Trash2, Armchair, Users, LayoutGrid } from "lucide-react";
 import "./SeatingEditor.css";
 
 type StudentRecord = Record<string, string>;
@@ -87,6 +87,61 @@ function SeatingEditor() {
     setDesks((previous) => [...previous, newDesk]);
     setSelectedDeskId(nextDeskId);
     setNextDeskId((previous) => previous + 1);
+  };
+
+  // Automatically arrange desks into different classroom layouts
+  const arrangeDesks = (layout: "rows" | "pairs" | "u-shape") => {
+    setDesks((previousDesks) =>
+      previousDesks.map((desk, index) => {
+        let x = 40;
+        let y = 90;
+
+        if (layout === "rows") {
+          const column = index % 5;
+          const row = Math.floor(index / 5);
+
+          x = 40 + column * 175;
+          y = 90 + row * 120;
+        }
+
+        if (layout === "pairs") {
+          const pair = Math.floor(index / 2);
+          const position = index % 2;
+
+          const column = pair % 3;
+          const row = Math.floor(pair / 3);
+
+          x = 60 + column * 290;
+          y = 100 + row * 170 + position * 85;
+        }
+
+        if (layout === "u-shape") {
+          const total = previousDesks.length;
+          const sideCount = Math.ceil((total - 2) / 2);
+
+          if (index === 0) {
+            x = 250;
+            y = 70;
+          } else if (index === total - 1) {
+            x = 425;
+            y = 70;
+          } else if (index <= sideCount) {
+            x = 40;
+            y = 70 + index * 100;
+          } else {
+            const rightIndex = index - sideCount - 1;
+            x = 800;
+            y = 70 + rightIndex * 100;
+          }
+        }
+
+        return {
+          ...desk,
+          x,
+          y,
+        };
+      }),
+    );
   };
 
   // Move a desk
@@ -180,10 +235,41 @@ function SeatingEditor() {
               <p>Drag desks to arrange your classroom.</p>
             </div>
 
-            <button type="button" className="add-desk-button" onClick={addDesk}>
-              <Plus size={18} />
-              Add desk
-            </button>
+            <div className="layout-controls">
+              <button
+                type="button"
+                className="layout-button"
+                onClick={() => arrangeDesks("rows")}
+              >
+                <LayoutGrid size={16} />
+                Rows
+              </button>
+
+              <button
+                type="button"
+                className="layout-button"
+                onClick={() => arrangeDesks("pairs")}
+              >
+                Pairs
+              </button>
+
+              <button
+                type="button"
+                className="layout-button"
+                onClick={() => arrangeDesks("u-shape")}
+              >
+                U-shape
+              </button>
+
+              <button
+                type="button"
+                className="add-desk-button"
+                onClick={addDesk}
+              >
+                <Plus size={18} />
+                Add desk
+              </button>
+            </div>
           </div>
 
           <div className="classroom-canvas">

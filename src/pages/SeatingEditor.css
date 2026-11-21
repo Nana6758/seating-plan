@@ -335,3 +335,38 @@
     gap: 8px;
   }
 }
+
+
+.layout-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.layout-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 13px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.layout-button:hover {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+@media (max-width: 600px) {
+  .layout-controls {
+    width: 100%;
+  }
+}
+
