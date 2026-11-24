@@ -18,8 +18,11 @@ interface LocationState {
 }
 
 interface SavedPlan {
-  desks: Desk[];
-  students: StudentRecord[];
+  desks: {
+    id: number;
+    x: number;
+    y: number;
+  }[];
   nextDeskId: number;
   frontPosition: {
     x: number;
@@ -29,8 +32,6 @@ interface SavedPlan {
     x: number;
     y: number;
   };
-  firstFive: (number | null)[];
-  manualStrategies: string;
 }
 
 const STAGE_WIDTH = 1780;
@@ -108,9 +109,7 @@ function createInitialDesks(): Desk[] {
 function SeatingEditor() {
   const location = useLocation();
 
-  const [students, setStudents] = useState<StudentRecord[]>(
-    (location.state as LocationState | null)?.students ?? [],
-  );
+  const students = (location.state as LocationState | null)?.students ?? [];
 
   const [desks, setDesks] = useState<Desk[]>(createInitialDesks);
   const [selectedDeskId, setSelectedDeskId] = useState<number | null>(null);
@@ -134,20 +133,21 @@ function SeatingEditor() {
 
   const savePlan = () => {
     const plan: SavedPlan = {
-      desks,
-      students,
+      desks: desks.map((desk) => ({
+        id: desk.id,
+        x: desk.x,
+        y: desk.y,
+      })),
       nextDeskId,
       frontPosition,
       doorPosition,
-      firstFive,
-      manualStrategies,
     };
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
-      alert("Seating plan saved successfully.");
+      alert("Classroom layout saved successfully.");
     } catch {
-      alert("Unable to save the seating plan. Browser storage may be full.");
+      alert("Unable to save the classroom layout.");
     }
   };
 
@@ -155,20 +155,25 @@ function SeatingEditor() {
     const savedPlan = readSavedPlan();
 
     if (!savedPlan) {
-      alert("No saved seating plan was found.");
+      alert("No saved classroom layout was found.");
       return;
     }
 
-    setDesks(savedPlan.desks);
-    setStudents(savedPlan.students);
+    const restoredDesks: Desk[] = savedPlan.desks.map((desk) => ({
+      ...desk,
+      studentIndex: null,
+    }));
+
+    setDesks(restoredDesks);
     setNextDeskId(savedPlan.nextDeskId);
     setFrontPosition(savedPlan.frontPosition);
     setDoorPosition(savedPlan.doorPosition);
-    setFirstFive(savedPlan.firstFive);
-    setManualStrategies(savedPlan.manualStrategies);
+
+    setFirstFive([null, null, null, null, null]);
+    setManualStrategies("");
     setSelectedDeskId(null);
 
-    alert("Seating plan loaded successfully.");
+    alert("Classroom layout loaded. Please reassign your students.");
   };
 
   const resetPlan = () => {
