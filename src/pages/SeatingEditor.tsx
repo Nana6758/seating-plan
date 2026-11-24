@@ -443,6 +443,14 @@ function SeatingEditor() {
               <button
                 type="button"
                 className="layout-button"
+                onClick={() => window.print()}
+              >
+                Export PDF
+              </button>
+
+              <button
+                type="button"
+                className="layout-button"
                 onClick={resetPlan}
               >
                 Reset Plan
