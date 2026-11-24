@@ -793,14 +793,26 @@
     display: block !important;
   }
 
-  .print-detailed .classroom-information {
-    break-before: page !important;
-    page-break-before: always !important;
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    margin-top: 0 !important;
-  }
+  /* DETAILED PDF: force support information onto page 2 */
+.print-detailed .classroom-information {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin-top: 0 !important;
+  break-before: auto !important;
+  page-break-before: auto !important;
+}
+
+/* Force SEN Strategies to start a new page */
+.print-detailed .classroom-information .information-panel:first-child {
+  break-before: page !important;
+  page-break-before: always !important;
+}
+
+.print-detailed .classroom-information .information-panel {
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
 
   /* DETAILED PDF: page two */
   .print-detailed .classroom-information .information-panel {
