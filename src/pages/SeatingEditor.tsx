@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Stage, Layer, Group, Rect, Text } from "react-konva";
 import { Plus, Trash2, Armchair, Users, LayoutGrid } from "lucide-react";
@@ -108,6 +108,7 @@ function createInitialDesks(): Desk[] {
 
 function SeatingEditor() {
   const location = useLocation();
+  const [printMode, setPrintMode] = useState<"quick" | "detailed" | null>(null);
 
   const students = (location.state as LocationState | null)?.students ?? [];
 
@@ -150,6 +151,26 @@ function SeatingEditor() {
       alert("Unable to save the classroom layout.");
     }
   };
+
+  const exportPDF = (mode: "quick" | "detailed") => {
+    setPrintMode(mode);
+  };
+
+  useEffect(() => {
+    if (!printMode) return;
+
+    const handleAfterPrint = () => {
+      setPrintMode(null);
+    };
+
+    window.addEventListener("afterprint", handleAfterPrint);
+
+    window.print();
+
+    return () => {
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [printMode]);
 
   const loadPlan = () => {
     const savedPlan = readSavedPlan();
@@ -377,7 +398,7 @@ function SeatingEditor() {
   }
 
   return (
-    <div className="seating-page">
+    <div className={`seating-page ${printMode ? `print-${printMode}` : ""}`}>
       <header className="seating-header">
         <div>
           <p className="page-eyebrow">CLASSROOM MANAGEMENT</p>
@@ -443,9 +464,17 @@ function SeatingEditor() {
               <button
                 type="button"
                 className="layout-button"
-                onClick={() => window.print()}
+                onClick={() => exportPDF("quick")}
               >
-                Export PDF
+                Quick PDF (1 Page)
+              </button>
+
+              <button
+                type="button"
+                className="layout-button"
+                onClick={() => exportPDF("detailed")}
+              >
+                Detailed PDF (2 Pages)
               </button>
 
               <button

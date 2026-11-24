@@ -695,3 +695,139 @@
     print-color-adjust: exact !important;
   }
 }
+
+
+/* PDF PAGE SETTINGS */
+@page {
+  size: A4 landscape;
+  margin: 5mm;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .seating-page {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    color: black !important;
+    zoom: 1 !important;
+  }
+
+  /* Hide editing controls */
+  .classroom-toolbar .layout-controls,
+  .remove-desk-button,
+  .strategy-editor,
+  .information-panel button {
+    display: none !important;
+  }
+
+  .seating-header {
+    margin-bottom: 5mm !important;
+  }
+
+  .seating-header h1 {
+    font-size: 18pt !important;
+  }
+
+  .classroom-toolbar {
+    padding: 5px !important;
+  }
+
+  .classroom-canvas {
+    overflow: visible !important;
+    padding: 3px !important;
+    text-align: center !important;
+  }
+
+  .classroom-canvas canvas {
+    display: inline-block !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 155mm !important;
+  }
+
+  .classroom-panel,
+  .information-panel {
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  /* QUICK PDF: one page */
+  .print-quick .seating-sidebar,
+  .print-quick .classroom-information {
+    display: none !important;
+  }
+
+  .print-quick .seating-workspace {
+    display: block !important;
+  }
+
+  .print-quick .classroom-panel {
+    width: 100% !important;
+  }
+
+  .print-quick .classroom-canvas {
+    max-height: 165mm !important;
+  }
+
+  /* DETAILED PDF: page one */
+  .print-detailed .seating-sidebar {
+    display: none !important;
+  }
+
+  .print-detailed .seating-workspace {
+    display: block !important;
+  }
+
+  .print-detailed .classroom-information {
+    break-before: page !important;
+    page-break-before: always !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-top: 0 !important;
+  }
+
+  /* DETAILED PDF: page two */
+  .print-detailed .classroom-information .information-panel {
+    padding: 10px !important;
+    min-width: 0 !important;
+  }
+
+  .print-detailed .information-panel h2 {
+    font-size: 14pt !important;
+  }
+
+  .print-detailed .information-panel p,
+  .print-detailed .information-panel strong {
+    font-size: 9pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .print-detailed .sen-information-item {
+    padding: 5px 0 !important;
+  }
+
+  .print-detailed .first-five-row {
+    margin: 6px 0 !important;
+  }
+
+  /* Keep colour indicators visible */
+  .colour-key {
+    padding: 8px !important;
+  }
+}
