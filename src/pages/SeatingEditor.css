@@ -512,7 +512,134 @@
   }
 }
 
+
+/* A4 LANDSCAPE PDF PRINT SETTINGS */
 @page {
   size: A4 landscape;
   margin: 5mm;
+}
+
+@media print {
+
+  /* Remove the normal screen background and spacing */
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  .seating-page {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    zoom: 0.42;
+  }
+
+  /* Compact the heading */
+  .seating-header {
+    margin-bottom: 8px !important;
+    gap: 5px !important;
+  }
+
+  .seating-header h1 {
+    font-size: 20px !important;
+  }
+
+  .seating-header p {
+    margin: 3px 0 !important;
+    font-size: 10px !important;
+  }
+
+  /* Keep classroom and sidebar together */
+  .seating-workspace {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 250px !important;
+    gap: 8px !important;
+  }
+
+  .classroom-panel,
+  .seating-sidebar,
+  .information-panel {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 4px !important;
+    break-inside: avoid;
+  }
+
+  /* Remove editing controls */
+  .classroom-toolbar .layout-controls,
+  .remove-desk-button,
+  .strategy-editor,
+  .information-panel button {
+    display: none !important;
+  }
+
+  .classroom-toolbar {
+    padding: 8px !important;
+  }
+
+  /* Fit the classroom canvas */
+  .classroom-canvas {
+    overflow: visible !important;
+    padding: 4px !important;
+  }
+
+  .classroom-canvas canvas {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Compact the sidebar */
+  .seating-sidebar {
+    padding: 8px !important;
+  }
+
+  .class-list {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Keep the colour key visible */
+  .colour-key {
+    padding: 5px !important;
+    gap: 8px !important;
+  }
+
+  /* Display information panels compactly */
+  .classroom-information {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin-top: 8px !important;
+  }
+
+  .information-panel {
+    padding: 8px !important;
+  }
+
+  .information-panel h2 {
+    font-size: 12px !important;
+  }
+
+  .information-panel p,
+  .information-panel strong,
+  .first-five-row label {
+    font-size: 9px !important;
+  }
+
+  .sen-information-item {
+    padding: 4px 0 !important;
+  }
+
+  .first-five-row {
+    margin: 4px 0 !important;
+  }
+
+  /* Preserve colours in the PDF */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }
