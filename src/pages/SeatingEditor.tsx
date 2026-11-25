@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Stage, Layer, Group, Rect, Text } from "react-konva";
 import { Plus, Trash2, Armchair, Users, LayoutGrid } from "lucide-react";
@@ -108,6 +108,7 @@ function createInitialDesks(): Desk[] {
 
 function SeatingEditor() {
   const location = useLocation();
+  const stageRef = useRef(null);
   const [printMode, setPrintMode] = useState<"quick" | "detailed" | null>(null);
 
   const students = (location.state as LocationState | null)?.students ?? [];
@@ -343,6 +344,38 @@ function SeatingEditor() {
     );
   };
 
+  // Move a student to another seat.
+  // If the destination is occupied, swap the two students.
+  const moveStudentToSeat = (studentIndex: number, targetDeskId: number) => {
+    setDesks((previousDesks) => {
+      const sourceDesk = previousDesks.find(
+        (desk) => desk.studentIndex === studentIndex,
+      );
+
+      const targetDesk = previousDesks.find((desk) => desk.id === targetDeskId);
+
+      if (!sourceDesk || !targetDesk || sourceDesk.id === targetDeskId) {
+        return previousDesks;
+      }
+
+      const targetStudentIndex = targetDesk.studentIndex;
+
+      return previousDesks.map((desk) => {
+        if (desk.id === sourceDesk.id) {
+          return { ...desk, studentIndex: targetStudentIndex };
+        }
+
+        if (desk.id === targetDeskId) {
+          return { ...desk, studentIndex };
+        }
+
+        return desk;
+      });
+    });
+
+    setSelectedDeskId(targetDeskId);
+  };
+
   const removeDesk = () => {
     if (selectedDeskId === null) return;
 
@@ -496,7 +529,7 @@ function SeatingEditor() {
           </div>
 
           <div className="classroom-canvas">
-            <Stage width={STAGE_WIDTH} height={STAGE_HEIGHT}>
+            <Stage ref={stageRef} width={STAGE_WIDTH} height={STAGE_HEIGHT}>
               <Layer>
                 <Rect
                   x={10}
@@ -756,6 +789,40 @@ function SeatingEditor() {
                   </option>
                 ))}
               </select>
+
+              {selectedDesk.studentIndex !== null && (
+                <div className="move-student-control">
+                  <label htmlFor="move-student-seat">
+                    Move student to another seat
+                  </label>
+
+                  <select
+                    id="move-student-seat"
+                    defaultValue=""
+                    onChange={(event) => {
+                      if (event.target.value !== "") {
+                        moveStudentToSeat(
+                          selectedDesk.studentIndex!,
+                          Number(event.target.value),
+                        );
+                      }
+                    }}
+                  >
+                    <option value="">Choose destination seat</option>
+
+                    {desks
+                      .filter((desk) => desk.id !== selectedDesk.id)
+                      .map((desk) => (
+                        <option key={desk.id} value={desk.id}>
+                          Seat {desk.id}
+                          {desk.studentIndex !== null
+                            ? " (Occupied — swap)"
+                            : " (Empty)"}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
 
               {selectedStudent && (
                 <div className="selected-student-details">
