@@ -131,6 +131,12 @@ function SeatingEditor() {
   const [manualStrategies, setManualStrategies] = useState("");
   const [showStrategyEditor, setShowStrategyEditor] = useState(false);
 
+  const [studentSearch, setStudentSearch] = useState("");
+
+  const [studentFilter, setStudentFilter] = useState<
+    "all" | "seated" | "unseated"
+  >("unseated");
+
   const selectedDesk = desks.find((desk) => desk.id === selectedDeskId);
 
   const savePlan = () => {
@@ -225,6 +231,29 @@ function SeatingEditor() {
     .filter((index): index is number => index !== null);
 
   const seatedCount = assignedStudentIndexes.length;
+
+  const filteredStudents = students
+    .map((student, index) => ({
+      student,
+      index,
+      name: getStudentName(student, index),
+      admissionNo: getStudentId(student),
+      isSeated: assignedStudentIndexes.includes(index),
+    }))
+    .filter((item) => {
+      const search = studentSearch.trim().toLowerCase();
+
+      const matchesSearch =
+        item.name.toLowerCase().includes(search) ||
+        item.admissionNo.toLowerCase().includes(search);
+
+      const matchesFilter =
+        studentFilter === "all" ||
+        (studentFilter === "seated" && item.isSeated) ||
+        (studentFilter === "unseated" && !item.isSeated);
+
+      return matchesSearch && matchesFilter;
+    });
 
   // Add another seat.
   const addDesk = () => {
@@ -895,21 +924,53 @@ function SeatingEditor() {
               </div>
             </div>
 
+            <div className="student-list-tools">
+              <input
+                type="text"
+                placeholder="Search name or Admission No..."
+                value={studentSearch}
+                onChange={(event) => setStudentSearch(event.target.value)}
+              />
+
+              <select
+                value={studentFilter}
+                onChange={(event) =>
+                  setStudentFilter(
+                    event.target.value as "all" | "seated" | "unseated",
+                  )
+                }
+              >
+                <option value="unseated">Unseated students</option>
+                <option value="seated">Seated students</option>
+                <option value="all">All students</option>
+              </select>
+            </div>
+
             <div className="class-list">
-              {students
-                .filter((_, index) => !assignedStudentIndexes.includes(index))
-                .map((student, index) => {
-                  return (
-                    <div className="class-list-item" key={index}>
-                      <div>
-                        <strong>{getStudentName(student, index)}</strong>
-                        {getStudentId(student) && (
-                          <span>{getStudentId(student)}</span>
-                        )}
-                      </div>
+              {filteredStudents.length > 0 ? (
+                filteredStudents.map((item) => (
+                  <div className="class-list-item" key={item.index}>
+                    <div>
+                      <strong>{item.name}</strong>
+                      {item.admissionNo && <span>{item.admissionNo}</span>}
                     </div>
-                  );
-                })}
+
+                    <span
+                      className={
+                        item.isSeated
+                          ? "student-status seated"
+                          : "student-status unseated"
+                      }
+                    >
+                      {item.isSeated ? "Seated" : "Unseated"}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="no-students-found">
+                  No students match your search.
+                </p>
+              )}
             </div>
           </div>
         </aside>
