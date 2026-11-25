@@ -516,6 +516,10 @@
 
 
 /* PDF PRINT SETTINGS */
+
+
+/* PDF PRINT SETTINGS */
+
 @page {
   size: A4 landscape;
   margin: 5mm;
@@ -523,15 +527,19 @@
 
 @media print {
   html,
-  body {
+  body,
+  #root {
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: white !important;
     overflow: visible !important;
   }
 
-  * {
-    box-sizing: border-box;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -539,12 +547,13 @@
   .seating-page {
     width: 100% !important;
     min-height: 0 !important;
-    padding: 0 !important;
     margin: 0 !important;
+    padding: 0 !important;
     background: white !important;
   }
 
-  /* Hide editing controls */
+  .seating-header,
+  .seating-sidebar,
   .classroom-toolbar .layout-controls,
   .remove-desk-button,
   .strategy-editor,
@@ -552,95 +561,90 @@
     display: none !important;
   }
 
-  .seating-header {
-    margin-bottom: 3mm !important;
-  }
-
-  .seating-header h1 {
-    font-size: 16pt !important;
-  }
-
-  .classroom-toolbar {
-    padding: 3px !important;
-  }
-
-  /* Classroom canvas */
-  .classroom-canvas {
+  .seating-workspace {
+    display: block !important;
     width: 100% !important;
-    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .classroom-panel {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
-    padding: 2px !important;
-    display: block !important;
-    text-align: center !important;
-  }
-
-  /* Konva wrapper */
-  .classroom-canvas > div {
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100% !important;
-    margin: 0 auto !important;
-  }
-
-  /* Konva canvas */
-  .classroom-canvas canvas {
-    display: block !important;
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100% !important;
-    max-height: 140mm !important;
-    margin: 0 auto !important;
-  }
-
-  .classroom-panel,
-  .information-panel {
     border: 1px solid #cbd5e1 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
 
-  .classroom-panel {
+  .classroom-toolbar {
+    padding: 3mm !important;
+    margin: 0 !important;
+  }
+
+  /* Keep the entire Konva stage together */
+  .classroom-canvas {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
     overflow: visible !important;
   }
 
+  .classroom-canvas > div {
+    width: 1780px !important;
+    height: 1400px !important;
+    flex: 0 0 auto !important;
+    margin: 0 auto !important;
+  }
+
+  .classroom-canvas canvas {
+    display: block !important;
+  }
+
   .colour-key {
-    padding: 5px !important;
-    gap: 10px !important;
+    padding: 2mm !important;
+    gap: 8mm !important;
   }
 
   .classroom-footer {
-    padding: 5px !important;
-    font-size: 9pt !important;
+    padding: 2mm !important;
+    font-size: 8pt !important;
   }
 
-  /* QUICK PDF: seating plan only */
-  .print-quick .seating-sidebar,
+  /* QUICK PDF: one page */
+  .print-quick .classroom-toolbar,
+  .print-quick .colour-key,
+  .print-quick .classroom-footer,
   .print-quick .classroom-information {
     display: none !important;
   }
 
-  .print-quick .seating-workspace {
-    display: block !important;
-  }
-
   .print-quick .classroom-panel {
-    width: 100% !important;
+    border: none !important;
   }
 
-  /* DETAILED PDF: first page */
-  .print-detailed .seating-sidebar {
-    display: none !important;
+  .print-quick .classroom-canvas > div {
+    zoom: 0.52 !important;
   }
 
-  .print-detailed .seating-workspace {
-    display: block !important;
+  /* DETAILED PDF: page one */
+  .print-detailed .classroom-canvas > div {
+    zoom: 0.43 !important;
   }
 
-  /* DETAILED PDF: second page */
+  /* DETAILED PDF: page two */
   .print-detailed .classroom-information {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 5mm !important;
+    align-items: start !important;
+    gap: 4mm !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -648,31 +652,36 @@
     page-break-before: always !important;
   }
 
-  .print-detailed .classroom-information .information-panel {
-    padding: 8px !important;
+  .print-detailed .information-panel {
+    min-width: 0 !important;
     margin: 0 !important;
+    padding: 3mm !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
 
   .print-detailed .information-panel h2 {
-    font-size: 12pt !important;
+    font-size: 11pt !important;
+    margin-bottom: 2mm !important;
   }
 
   .print-detailed .information-panel p,
   .print-detailed .information-panel strong {
     font-size: 8pt !important;
-    line-height: 1.3 !important;
+    line-height: 1.25 !important;
   }
 
   .print-detailed .sen-information-item {
-    padding: 4px 0 !important;
+    padding: 2mm 0 !important;
   }
 
   .print-detailed .first-five-row {
-    margin: 5px 0 !important;
+    margin: 2mm 0 !important;
   }
 }
+
 
 .move-student-control {
   margin-top: 18px;
