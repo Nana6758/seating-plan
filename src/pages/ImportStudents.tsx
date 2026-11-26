@@ -15,6 +15,31 @@ import "./ImportStudents.css";
 
 type StudentRecord = Record<string, string>;
 
+const EXPECTED_OPTIONAL_COLUMNS = [
+  "AdmissionNo",
+  "UPN",
+  "Class",
+  "Tutor Group",
+  "Sex",
+  "English Additional Language",
+  "Pupil Premium",
+  "LookedAfter",
+  "SEN Need Name",
+  "SEN Status Name",
+  "HML - Baseline - 7 - Baseline",
+  "Date Of Birth",
+  "English Proficiency",
+  "Free School Meal",
+  "Home Language",
+  "Attendance Percentage AM/PM",
+  "SAS - Autumn 2 - 10 - Reading",
+  "UDF_SENST1",
+  "UDF_SENST2",
+];
+
+const normaliseColumn = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
 function ImportStudents() {
   const navigate = useNavigate();
 
@@ -23,6 +48,11 @@ function ImportStudents() {
   const [fileName, setFileName] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [importReport, setImportReport] = useState<{
+    present: string[];
+    missing: string[];
+  } | null>(null);
 
   // Handle CSV file upload
   const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -35,6 +65,8 @@ function ImportStudents() {
     setStudents([]);
     setColumns([]);
     setFileName("");
+
+    setImportReport(null);
 
     // Check file type
     if (!file.name.toLowerCase().endsWith(".csv")) {
@@ -71,6 +103,37 @@ function ImportStudents() {
           return;
         }
 
+        // Check that the required Students column exists
+        const hasStudentsColumn = headers.some(
+          (header) => normaliseColumn(header) === normaliseColumn("Students"),
+        );
+
+        if (!hasStudentsColumn) {
+          setErrors([
+            'The CSV file is missing the required "Students" column. Please check your Bromcom export.',
+          ]);
+          setLoading(false);
+          return;
+        }
+
+        // Check which optional Bromcom columns are available
+        const presentColumns = EXPECTED_OPTIONAL_COLUMNS.filter(
+          (expectedColumn) =>
+            headers.some(
+              (header) =>
+                normaliseColumn(header) === normaliseColumn(expectedColumn),
+            ),
+        );
+
+        const missingColumns = EXPECTED_OPTIONAL_COLUMNS.filter(
+          (expectedColumn) => !presentColumns.includes(expectedColumn),
+        );
+
+        setImportReport({
+          present: presentColumns,
+          missing: missingColumns,
+        });
+
         if (importedStudents.length === 0) {
           setErrors(["No student records were found in this CSV file."]);
           setLoading(false);
@@ -97,6 +160,8 @@ function ImportStudents() {
     setColumns([]);
     setFileName("");
     setErrors([]);
+
+    setImportReport(null);
 
     const fileInput = document.getElementById(
       "csv-upload",
@@ -182,6 +247,57 @@ function ImportStudents() {
             >
               <X size={19} />
             </button>
+          </div>
+        )}
+
+        {/* Bromcom column validation report */}
+        {importReport && (
+          <div className="import-report">
+            <h3>Column validation report</h3>
+
+            <div className="report-summary">
+              <p>
+                <CheckCircle2 size={17} />
+                <strong>{importReport.present.length}</strong>
+                Optional columns found
+              </p>
+
+              <p>
+                <AlertCircle size={17} />
+                <strong>{importReport.missing.length}</strong>
+                Optional columns missing
+              </p>
+            </div>
+
+            <div className="report-columns">
+              <div>
+                <h4>Columns found</h4>
+
+                {importReport.present.length > 0 ? (
+                  <ul>
+                    {importReport.present.map((column) => (
+                      <li key={column}>{column}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No optional columns found.</p>
+                )}
+              </div>
+
+              <div>
+                <h4>Columns missing</h4>
+
+                {importReport.missing.length > 0 ? (
+                  <ul>
+                    {importReport.missing.map((column) => (
+                      <li key={column}>{column}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>All expected optional columns are present.</p>
+                )}
+              </div>
+            </div>
           </div>
         )}
 

@@ -552,14 +552,15 @@
     background: white !important;
   }
 
-  .seating-header,
-  .seating-sidebar,
-  .classroom-toolbar .layout-controls,
-  .remove-desk-button,
-  .strategy-editor,
-  .information-panel button {
-    display: none !important;
-  }
+ .seating-header,
+.seating-sidebar,
+.classroom-toolbar .layout-controls,
+.custom-label-controls,
+.remove-desk-button,
+.strategy-editor,
+.information-panel button {
+  display: none !important;
+}
 
   .seating-workspace {
     display: block !important;

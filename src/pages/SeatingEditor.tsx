@@ -943,12 +943,28 @@ function SeatingEditor() {
                       })
                     }
                   >
+                    {selectedLabelId === label.id && (
+                      <Rect
+                        width={Math.max(
+                          label.text.length * label.fontSize * 0.65 + 12,
+                          40,
+                        )}
+                        height={label.fontSize + 16}
+                        fill="#dbeafe"
+                        stroke="#2563eb"
+                        strokeWidth={2}
+                        cornerRadius={4}
+                      />
+                    )}
+
                     <Text
+                      x={6}
+                      y={6}
                       text={label.text}
                       fontSize={label.fontSize}
                       fontStyle={label.bold ? "bold" : "normal"}
                       fill={label.color}
-                      padding={6}
+                      padding={2}
                     />
                   </Group>
                 ))}
