@@ -32,6 +32,11 @@ interface SavedPlan {
     x: number;
     y: number;
   };
+  className: string;
+  classNamePosition: {
+    x: number;
+    y: number;
+  };
 }
 
 const STAGE_WIDTH = 1780;
@@ -121,6 +126,21 @@ function SeatingEditor() {
     x: 1650,
     y: 600,
   });
+
+  const [className, setClassName] = useState("CLASS NAME");
+
+  const [classNamePosition, setClassNamePosition] = useState({
+    x: 650,
+    y: 80,
+  });
+
+  const [classNameFontSize, setClassNameFontSize] = useState(30);
+  const [classNameColor, setClassNameColor] = useState("#1e293b");
+  const [classNameBold, setClassNameBold] = useState(true);
+  const [classNameAlign, setClassNameAlign] = useState<
+    "left" | "center" | "right"
+  >("center");
+
   const [firstFive, setFirstFive] = useState<(number | null)[]>([
     null,
     null,
@@ -149,6 +169,8 @@ function SeatingEditor() {
       nextDeskId,
       frontPosition,
       doorPosition,
+      className,
+      classNamePosition,
     };
 
     try {
@@ -197,6 +219,10 @@ function SeatingEditor() {
     setFrontPosition(savedPlan.frontPosition);
     setDoorPosition(savedPlan.doorPosition);
 
+    setClassName(savedPlan.className ?? "CLASS NAME");
+
+    setClassNamePosition(savedPlan.classNamePosition ?? { x: 650, y: 80 });
+
     setFirstFive([null, null, null, null, null]);
     setManualStrategies("");
     setSelectedDeskId(null);
@@ -216,6 +242,8 @@ function SeatingEditor() {
     setSelectedDeskId(null);
     setFrontPosition({ x: 650, y: 25 });
     setDoorPosition({ x: 1650, y: 600 });
+    setClassName("CLASS NAME");
+    setClassNamePosition({ x: 650, y: 80 });
     setFirstFive([null, null, null, null, null]);
     setManualStrategies("");
   };
@@ -483,6 +511,63 @@ function SeatingEditor() {
             </div>
 
             <div className="layout-controls">
+              <input
+                type="text"
+                className="class-name-input"
+                value={className === "CLASS NAME" ? "" : className}
+                placeholder="Enter class name..."
+                onChange={(event) => setClassName(event.target.value)}
+              />
+              <label className="class-format-control">
+                Size
+                <select
+                  value={classNameFontSize}
+                  onChange={(event) =>
+                    setClassNameFontSize(Number(event.target.value))
+                  }
+                >
+                  <option value={20}>20</option>
+                  <option value={24}>24</option>
+                  <option value={30}>30</option>
+                  <option value={36}>36</option>
+                  <option value={42}>42</option>
+                  <option value={48}>48</option>
+                </select>
+              </label>
+
+              <label className="class-format-control">
+                Colour
+                <input
+                  type="color"
+                  value={classNameColor}
+                  onChange={(event) => setClassNameColor(event.target.value)}
+                />
+              </label>
+
+              <label className="class-format-control">
+                <input
+                  type="checkbox"
+                  checked={classNameBold}
+                  onChange={(event) => setClassNameBold(event.target.checked)}
+                />
+                Bold
+              </label>
+
+              <label className="class-format-control">
+                Alignment
+                <select
+                  value={classNameAlign}
+                  onChange={(event) =>
+                    setClassNameAlign(
+                      event.target.value as "left" | "center" | "right",
+                    )
+                  }
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Centre</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
               <button
                 type="button"
                 className="layout-button"
@@ -622,6 +707,27 @@ function SeatingEditor() {
                     fontSize={14}
                     fill="white"
                     align="center"
+                  />
+                </Group>
+
+                <Group
+                  x={classNamePosition.x}
+                  y={classNamePosition.y}
+                  draggable
+                  onDragEnd={(event) =>
+                    setClassNamePosition({
+                      x: event.target.x(),
+                      y: event.target.y(),
+                    })
+                  }
+                >
+                  <Text
+                    text={className || "CLASS NAME"}
+                    width={500}
+                    fontSize={classNameFontSize}
+                    fontStyle={classNameBold ? "bold" : "normal"}
+                    fill={classNameColor}
+                    align={classNameAlign}
                   />
                 </Group>
 
