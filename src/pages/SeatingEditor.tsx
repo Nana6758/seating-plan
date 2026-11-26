@@ -17,6 +17,16 @@ interface LocationState {
   students?: StudentRecord[];
 }
 
+interface ClassroomLabel {
+  id: number;
+  text: string;
+  x: number;
+  y: number;
+  fontSize: number;
+  color: string;
+  bold: boolean;
+}
+
 interface SavedPlan {
   desks: {
     id: number;
@@ -42,6 +52,9 @@ interface SavedPlan {
   classNameColor: string;
   classNameBold: boolean;
   classNameAlign: "left" | "center" | "right";
+
+  labels: ClassroomLabel[];
+  nextLabelId: number;
 }
 
 const STAGE_WIDTH = 1780;
@@ -146,6 +159,11 @@ function SeatingEditor() {
     "left" | "center" | "right"
   >("center");
 
+  const [labels, setLabels] = useState<ClassroomLabel[]>([]);
+  const [nextLabelId, setNextLabelId] = useState(1);
+  const [selectedLabelId, setSelectedLabelId] = useState<number | null>(null);
+  const [labelDraft, setLabelDraft] = useState("");
+
   const [firstFive, setFirstFive] = useState<(number | null)[]>([
     null,
     null,
@@ -163,6 +181,49 @@ function SeatingEditor() {
   >("unseated");
 
   const selectedDesk = desks.find((desk) => desk.id === selectedDeskId);
+  const selectedLabel = labels.find((label) => label.id === selectedLabelId);
+
+  const addLabel = () => {
+    const text = labelDraft.trim();
+
+    if (!text) {
+      alert("Please enter some text for the label.");
+      return;
+    }
+
+    const newLabel: ClassroomLabel = {
+      id: nextLabelId,
+      text,
+      x: 500,
+      y: 250,
+      fontSize: 22,
+      color: "#334155",
+      bold: true,
+    };
+
+    setLabels((previous) => [...previous, newLabel]);
+    setNextLabelId((previous) => previous + 1);
+    setSelectedLabelId(newLabel.id);
+    setLabelDraft("");
+  };
+
+  const updateLabel = (id: number, changes: Partial<ClassroomLabel>) => {
+    setLabels((previous) =>
+      previous.map((label) =>
+        label.id === id ? { ...label, ...changes } : label,
+      ),
+    );
+  };
+
+  const deleteSelectedLabel = () => {
+    if (selectedLabelId === null) return;
+
+    setLabels((previous) =>
+      previous.filter((label) => label.id !== selectedLabelId),
+    );
+
+    setSelectedLabelId(null);
+  };
 
   const savePlan = () => {
     const plan: SavedPlan = {
@@ -180,6 +241,8 @@ function SeatingEditor() {
       classNameColor,
       classNameBold,
       classNameAlign,
+      labels,
+      nextLabelId,
     };
 
     try {
@@ -236,6 +299,10 @@ function SeatingEditor() {
     setClassNameColor(savedPlan.classNameColor ?? "#1e293b");
     setClassNameBold(savedPlan.classNameBold ?? true);
     setClassNameAlign(savedPlan.classNameAlign ?? "center");
+    setLabels(savedPlan.labels ?? []);
+    setNextLabelId(savedPlan.nextLabelId ?? 1);
+    setSelectedLabelId(null);
+    setLabelDraft("");
 
     setFirstFive([null, null, null, null, null]);
     setManualStrategies("");
@@ -262,6 +329,10 @@ function SeatingEditor() {
     setClassNameColor("#1e293b");
     setClassNameBold(true);
     setClassNameAlign("center");
+    setLabels([]);
+    setNextLabelId(1);
+    setSelectedLabelId(null);
+    setLabelDraft("");
     setFirstFive([null, null, null, null, null]);
     setManualStrategies("");
   };
@@ -510,7 +581,7 @@ function SeatingEditor() {
       <header className="seating-header">
         <div>
           <p className="page-eyebrow">CLASSROOM MANAGEMENT</p>
-          <h1>Classroom seating plan</h1>
+          <h1>Classroom seating plan - HAPU</h1>
           <p>Arrange seats and assign students to your classroom.</p>
         </div>
 
@@ -658,6 +729,90 @@ function SeatingEditor() {
                 <Plus size={18} /> Add seat
               </button>
             </div>
+            <div className="custom-label-controls">
+              <input
+                type="text"
+                value={labelDraft}
+                placeholder="Enter a label, e.g. Group 1..."
+                onChange={(event) => setLabelDraft(event.target.value)}
+              />
+
+              <button
+                type="button"
+                className="layout-button"
+                onClick={addLabel}
+              >
+                Add Text
+              </button>
+
+              {selectedLabel && (
+                <>
+                  <input
+                    type="text"
+                    value={selectedLabel.text}
+                    onChange={(event) =>
+                      updateLabel(selectedLabel.id, {
+                        text: event.target.value,
+                      })
+                    }
+                    placeholder="Edit selected label"
+                  />
+
+                  <label>
+                    Size
+                    <select
+                      value={selectedLabel.fontSize}
+                      onChange={(event) =>
+                        updateLabel(selectedLabel.id, {
+                          fontSize: Number(event.target.value),
+                        })
+                      }
+                    >
+                      <option value={16}>16</option>
+                      <option value={20}>20</option>
+                      <option value={22}>22</option>
+                      <option value={26}>26</option>
+                      <option value={30}>30</option>
+                      <option value={36}>36</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Colour
+                    <input
+                      type="color"
+                      value={selectedLabel.color}
+                      onChange={(event) =>
+                        updateLabel(selectedLabel.id, {
+                          color: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={selectedLabel.bold}
+                      onChange={(event) =>
+                        updateLabel(selectedLabel.id, {
+                          bold: event.target.checked,
+                        })
+                      }
+                    />
+                    Bold
+                  </label>
+
+                  <button
+                    type="button"
+                    className="remove-desk-button"
+                    onClick={deleteSelectedLabel}
+                  >
+                    Delete label
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="classroom-canvas">
@@ -749,6 +904,30 @@ function SeatingEditor() {
                   />
                 </Group>
 
+                {labels.map((label) => (
+                  <Group
+                    key={label.id}
+                    x={label.x}
+                    y={label.y}
+                    draggable
+                    onClick={() => setSelectedLabelId(label.id)}
+                    onTap={() => setSelectedLabelId(label.id)}
+                    onDragEnd={(event) =>
+                      updateLabel(label.id, {
+                        x: event.target.x(),
+                        y: event.target.y(),
+                      })
+                    }
+                  >
+                    <Text
+                      text={label.text}
+                      fontSize={label.fontSize}
+                      fontStyle={label.bold ? "bold" : "normal"}
+                      fill={label.color}
+                      padding={6}
+                    />
+                  </Group>
+                ))}
                 {desks.map((desk) => {
                   const student =
                     desk.studentIndex !== null
