@@ -37,6 +37,11 @@ interface SavedPlan {
     x: number;
     y: number;
   };
+
+  classNameFontSize: number;
+  classNameColor: string;
+  classNameBold: boolean;
+  classNameAlign: "left" | "center" | "right";
 }
 
 const STAGE_WIDTH = 1780;
@@ -171,6 +176,10 @@ function SeatingEditor() {
       doorPosition,
       className,
       classNamePosition,
+      classNameFontSize,
+      classNameColor,
+      classNameBold,
+      classNameAlign,
     };
 
     try {
@@ -223,6 +232,11 @@ function SeatingEditor() {
 
     setClassNamePosition(savedPlan.classNamePosition ?? { x: 650, y: 80 });
 
+    setClassNameFontSize(savedPlan.classNameFontSize ?? 30);
+    setClassNameColor(savedPlan.classNameColor ?? "#1e293b");
+    setClassNameBold(savedPlan.classNameBold ?? true);
+    setClassNameAlign(savedPlan.classNameAlign ?? "center");
+
     setFirstFive([null, null, null, null, null]);
     setManualStrategies("");
     setSelectedDeskId(null);
@@ -244,6 +258,10 @@ function SeatingEditor() {
     setDoorPosition({ x: 1650, y: 600 });
     setClassName("CLASS NAME");
     setClassNamePosition({ x: 650, y: 80 });
+    setClassNameFontSize(30);
+    setClassNameColor("#1e293b");
+    setClassNameBold(true);
+    setClassNameAlign("center");
     setFirstFive([null, null, null, null, null]);
     setManualStrategies("");
   };
