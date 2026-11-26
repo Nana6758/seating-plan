@@ -928,6 +928,30 @@ function SeatingEditor() {
                     />
                   </Group>
                 ))}
+                {labels.map((label) => (
+                  <Group
+                    key={label.id}
+                    x={label.x}
+                    y={label.y}
+                    draggable
+                    onClick={() => setSelectedLabelId(label.id)}
+                    onTap={() => setSelectedLabelId(label.id)}
+                    onDragEnd={(event) =>
+                      updateLabel(label.id, {
+                        x: event.target.x(),
+                        y: event.target.y(),
+                      })
+                    }
+                  >
+                    <Text
+                      text={label.text}
+                      fontSize={label.fontSize}
+                      fontStyle={label.bold ? "bold" : "normal"}
+                      fill={label.color}
+                      padding={6}
+                    />
+                  </Group>
+                ))}
                 {desks.map((desk) => {
                   const student =
                     desk.studentIndex !== null

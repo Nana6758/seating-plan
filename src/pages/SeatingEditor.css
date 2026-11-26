@@ -808,3 +808,28 @@
   gap: 6px;
   font-size: 13px;
 }
+
+.custom-label-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-top: 12px;
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+
+.custom-label-controls input[type="text"] {
+  min-width: 180px;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.custom-label-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
