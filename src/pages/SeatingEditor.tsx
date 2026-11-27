@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Stage, Layer, Group, Rect, Text } from "react-konva";
 import { Plus, Trash2, Armchair, Users, LayoutGrid } from "lucide-react";
+import { logout } from "../services/auth";
 import "./SeatingEditor.css";
 
 type StudentRecord = Record<string, string>;
@@ -131,6 +132,12 @@ function createInitialDesks(): Desk[] {
 
 function SeatingEditor() {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/", { replace: true });
+  };
   const stageRef = useRef(null);
   const [printMode, setPrintMode] = useState<"quick" | "detailed" | null>(null);
 
@@ -588,6 +595,14 @@ function SeatingEditor() {
         <div className="seating-header-count">
           <Users size={19} />
           <span>{students.length} students imported</span>
+
+          <button
+            type="button"
+            className="layout-button"
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
         </div>
       </header>
 

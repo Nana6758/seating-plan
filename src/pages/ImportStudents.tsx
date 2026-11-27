@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState, type ChangeEvent } from "react";
 import Papa from "papaparse";
+import { logout } from "../services/auth";
 
 import {
   Upload,
@@ -42,6 +43,11 @@ const normaliseColumn = (value: string) =>
 
 function ImportStudents() {
   const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/", { replace: true });
+  };
 
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [columns, setColumns] = useState<string[]>([]);
@@ -192,6 +198,14 @@ function ImportStudents() {
             Upload your Bromcom class list to begin creating your seating plan.
           </p>
         </div>
+
+        <button
+          type="button"
+          className="continue-button"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
       </div>
 
       {/* CSV upload card */}
