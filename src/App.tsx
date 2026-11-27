@@ -1,5 +1,12 @@
 import SeatingEditor from "./pages/SeatingEditor";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
 
 import Login from "./pages/login";
 import Signup from "./pages/signup";
@@ -7,42 +14,44 @@ import ImportStudents from "./pages/ImportStudents";
 
 import "./App.css";
 
-function SignedIn() {
-  return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="brand">
-          <div className="brand-icon">
-            <ArmchairIcon />
-          </div>
-          <h1>SeatPlan</h1>
-        </div>
+function ProtectedRoute() {
+  const location = useLocation();
 
-        <h2 className="success-heading">Sign in successful</h2>
+  const accessToken = sessionStorage.getItem("access_token");
 
-        <p className="success-text">
-          Your account is connected. The seating workspace will be added in the
-          next development stage.
-        </p>
-      </div>
-    </div>
-  );
-}
+  if (!accessToken) {
+    return (
+      <Navigate
+        to="/"
+        replace
+        state={{
+          message: "Please sign in to access your seating workspace.",
+          from: location,
+        }}
+      />
+    );
+  }
 
-function ArmchairIcon() {
-  return <span>✓</span>;
+  return <Outlet />;
 }
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public pages */}
         <Route path="/" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/signed-in" element={<ImportStudents />} />
-        <Route path="/import-students" element={<ImportStudents />} />
-        <Route path="/seating-editor" element={<SeatingEditor />} />
-        <Route path="/signed-in" element={<SignedIn />} />
+
+        {/* Protected pages */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/signed-in" element={<ImportStudents />} />
+          <Route path="/import-students" element={<ImportStudents />} />
+          <Route path="/seating-editor" element={<SeatingEditor />} />
+        </Route>
+
+        {/* Unknown URLs */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

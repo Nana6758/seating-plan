@@ -49,7 +49,6 @@ function Signup() {
         lastName.trim(),
         email.trim().toLowerCase(),
         password,
-        confirmPassword,
       );
 
       navigate("/", {

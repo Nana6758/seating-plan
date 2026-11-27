@@ -9,6 +9,11 @@ export interface User {
   last_name: string;
 }
 
+interface AuthTokens {
+  access: string;
+  refresh: string;
+}
+
 interface ApiError {
   detail?: string;
   message?: string;
@@ -17,33 +22,14 @@ interface ApiError {
   non_field_errors?: string[];
 }
 
-async function getCsrfToken(): Promise<string> {
-  // Django will provide this endpoint.
-  await fetch(`${API_URL}/api/v1/auth/csrf/`, {
-    credentials: "include",
-  });
-
-  const csrfCookie = document.cookie
-    .split("; ")
-    .find((cookie) => cookie.startsWith("csrftoken="));
-
-  return csrfCookie
-    ? decodeURIComponent(csrfCookie.split("=")[1])
-    : "";
-}
-
 async function postRequest<T>(
   endpoint: string,
-  data: Record<string, string>
+  data: Record<string, string>,
 ): Promise<T> {
-  const csrfToken = await getCsrfToken();
-
   const response = await fetch(`${API_URL}${endpoint}`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      "X-CSRFToken": csrfToken,
     },
     body: JSON.stringify(data),
   });
@@ -69,14 +55,16 @@ async function postRequest<T>(
 
 export async function login(
   email: string,
-  password: string
-): Promise<User> {
-  const result = await postRequest<{ user: User }>(
-    "/api/v1/auth/login/",
-    { email, password }
+  password: string,
+): Promise<void> {
+  const tokens = await postRequest<AuthTokens>(
+    "/api/auth/login/",
+    { email, password },
   );
 
-  return result.user;
+  // Keep authentication tokens for this browser session.
+  sessionStorage.setItem("access_token", tokens.access);
+  sessionStorage.setItem("refresh_token", tokens.refresh);
 }
 
 export async function signup(
@@ -84,16 +72,20 @@ export async function signup(
   last_name: string,
   email: string,
   password: string,
-  password_confirm: string
+  
 ): Promise<void> {
-  await postRequest(
-    "/api/v1/auth/register/",
+  await postRequest<User>(
+    "/api/auth/register/",
     {
       first_name,
       last_name,
       email,
       password,
-      password_confirm,
-    }
+      
+    },
   );
+}
+export function logout(): void {
+  sessionStorage.removeItem("access_token");
+  sessionStorage.removeItem("refresh_token");
 }
