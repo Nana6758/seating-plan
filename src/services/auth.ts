@@ -89,3 +89,59 @@ export function logout(): void {
   sessionStorage.removeItem("access_token");
   sessionStorage.removeItem("refresh_token");
 }
+
+
+export async function verifyToken(): Promise<boolean> {
+  const accessToken = sessionStorage.getItem("access_token");
+
+  if (!accessToken) {
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/api/auth/verify/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ token: accessToken }),
+    });
+
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function refreshAccessToken(): Promise<boolean> {
+  const refreshToken = sessionStorage.getItem("refresh_token");
+
+  if (!refreshToken) {
+    logout();
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/api/auth/refresh/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ refresh: refreshToken }),
+    });
+
+    if (!response.ok) {
+      logout();
+      return false;
+    }
+
+    const result = await response.json();
+
+    sessionStorage.setItem("access_token", result.access);
+
+    return true;
+  } catch {
+    logout();
+    return false;
+  }
+}
