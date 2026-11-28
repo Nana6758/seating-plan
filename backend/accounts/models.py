@@ -39,3 +39,20 @@ class User(AbstractUser):
     REQUIRED_FIELDS = []
 
     objects = UserManager()
+
+
+class SeatingPlan(models.Model):
+    teacher = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="seating_plans"
+    )
+
+    class_name = models.CharField(max_length=100)
+
+    layout_data = models.JSONField(default=dict)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.class_name} - {self.teacher.email}"
