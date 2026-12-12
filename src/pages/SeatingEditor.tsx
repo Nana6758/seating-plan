@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Stage, Layer, Group, Rect, Text } from "react-konva";
 import { Plus, Trash2, Armchair, Users, LayoutGrid } from "lucide-react";
 import { logout } from "../services/auth";
+import { encryptData, decryptData } from "../services/secureStorage";
 import "./SeatingEditor.css";
 
 type StudentRecord = Record<string, string>;
@@ -44,13 +45,9 @@ interface ClassroomLabel {
   color: string;
   bold: boolean;
 }
-
 interface SavedPlan {
-  desks: {
-    id: number;
-    x: number;
-    y: number;
-  }[];
+  students: StudentRecord[];
+  desks: Desk[];
   nextDeskId: number;
   frontPosition: {
     x: number;
@@ -65,22 +62,21 @@ interface SavedPlan {
     x: number;
     y: number;
   };
-
   classNameFontSize: number;
   classNameColor: string;
   classNameBold: boolean;
   classNameAlign: "left" | "center" | "right";
-
   labels: ClassroomLabel[];
   nextLabelId: number;
+  readingPeriod: ReadingPeriod;
+  firstFive: (number | null)[];
+  manualStrategies: string;
 }
 
 const STAGE_WIDTH = 1780;
 const STAGE_HEIGHT = 1400;
 const DESK_WIDTH = 150;
 const DESK_HEIGHT = 100;
-
-const STORAGE_KEY = "seating-plan-data";
 
 // Normalise column headings so Bromcom headings can be matched reliably.
 function normalise(value: string) {
@@ -136,20 +132,6 @@ function hasSEN(student: StudentRecord): boolean {
   );
 }
 
-function readSavedPlan(): SavedPlan | null {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-
-    if (!data) {
-      return null;
-    }
-
-    return JSON.parse(data) as SavedPlan;
-  } catch {
-    return null;
-  }
-}
-
 function createInitialDesks(): Desk[] {
   return Array.from({ length: 40 }, (_, index) => ({
     id: index + 1,
@@ -168,9 +150,20 @@ function SeatingEditor() {
     navigate("/", { replace: true });
   };
   const stageRef = useRef(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [printMode, setPrintMode] = useState<"quick" | "detailed" | null>(null);
 
-  const students = (location.state as LocationState | null)?.students ?? [];
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [passwordAction, setPasswordAction] = useState<"save" | "load" | null>(
+    null,
+  );
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const [students, setStudents] = useState<StudentRecord[]>(
+    () => (location.state as LocationState | null)?.students ?? [],
+  );
 
   const [readingPeriod, setReadingPeriod] = useState<ReadingPeriod>("Autumn 2");
 
@@ -264,31 +257,9 @@ function SeatingEditor() {
   };
 
   const savePlan = () => {
-    const plan: SavedPlan = {
-      desks: desks.map((desk) => ({
-        id: desk.id,
-        x: desk.x,
-        y: desk.y,
-      })),
-      nextDeskId,
-      frontPosition,
-      doorPosition,
-      className,
-      classNamePosition,
-      classNameFontSize,
-      classNameColor,
-      classNameBold,
-      classNameAlign,
-      labels,
-      nextLabelId,
-    };
-
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
-      alert("Classroom layout saved successfully.");
-    } catch {
-      alert("Unable to save the classroom layout.");
-    }
+    setPassword("");
+    setPasswordAction("save");
+    setPasswordDialogOpen(true);
   };
 
   const exportPDF = (mode: "quick" | "detailed") => {
@@ -311,42 +282,132 @@ function SeatingEditor() {
     };
   }, [printMode]);
 
-  const loadPlan = () => {
-    const savedPlan = readSavedPlan();
+  const loadPlan = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
 
-    if (!savedPlan) {
-      alert("No saved classroom layout was found.");
-      return;
+    if (!file) return;
+
+    setSelectedFile(file);
+    setPassword("");
+    setPasswordAction("load");
+    setPasswordDialogOpen(true);
+
+    event.target.value = "";
+  };
+
+  const processPassword = async () => {
+    if (!password || !passwordAction) return;
+
+    if (passwordAction === "save") {
+      if (password.length < 8) {
+        alert("Please use a password with at least 8 characters.");
+        return;
+      }
+
+      const plan: SavedPlan = {
+        students,
+        desks,
+        nextDeskId,
+        frontPosition,
+        doorPosition,
+        className,
+        classNamePosition,
+        classNameFontSize,
+        classNameColor,
+        classNameBold,
+        classNameAlign,
+        labels,
+        nextLabelId,
+        readingPeriod,
+        firstFive,
+        manualStrategies,
+      };
+
+      try {
+        const encryptedText = await encryptData(plan, password);
+
+        const blob = new Blob([encryptedText], {
+          type: "application/json",
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "classroom-plan.seatplan";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        alert("Encrypted seating plan saved successfully.");
+      } catch {
+        alert("Unable to encrypt or save the seating plan.");
+        return;
+      }
     }
 
-    const restoredDesks: Desk[] = savedPlan.desks.map((desk) => ({
-      ...desk,
-      studentIndex: null,
-    }));
+    if (passwordAction === "load") {
+      if (!selectedFile) {
+        alert("Please select a seating-plan file.");
+        return;
+      }
 
-    setDesks(restoredDesks);
-    setNextDeskId(savedPlan.nextDeskId);
-    setFrontPosition(savedPlan.frontPosition);
-    setDoorPosition(savedPlan.doorPosition);
+      try {
+        const encryptedText = await selectedFile.text();
 
-    setClassName(savedPlan.className ?? "CLASS NAME");
+        const plan = await decryptData<SavedPlan>(encryptedText, password);
 
-    setClassNamePosition(savedPlan.classNamePosition ?? { x: 650, y: 80 });
+        if (
+          !Array.isArray(plan.students) ||
+          !Array.isArray(plan.desks) ||
+          !Array.isArray(plan.labels) ||
+          !Array.isArray(plan.firstFive)
+        ) {
+          throw new Error("Invalid seating-plan file.");
+        }
 
-    setClassNameFontSize(savedPlan.classNameFontSize ?? 30);
-    setClassNameColor(savedPlan.classNameColor ?? "#1e293b");
-    setClassNameBold(savedPlan.classNameBold ?? true);
-    setClassNameAlign(savedPlan.classNameAlign ?? "center");
-    setLabels(savedPlan.labels ?? []);
-    setNextLabelId(savedPlan.nextLabelId ?? 1);
-    setSelectedLabelId(null);
-    setLabelDraft("");
+        setStudents(plan.students);
+        setDesks(plan.desks);
+        setNextDeskId(plan.nextDeskId);
+        setFrontPosition(plan.frontPosition);
+        setDoorPosition(plan.doorPosition);
+        setClassName(plan.className);
+        setClassNamePosition(plan.classNamePosition);
+        setClassNameFontSize(plan.classNameFontSize);
+        setClassNameColor(plan.classNameColor);
+        setClassNameBold(plan.classNameBold);
+        setClassNameAlign(plan.classNameAlign);
+        setLabels(plan.labels);
+        setNextLabelId(plan.nextLabelId);
+        setReadingPeriod(plan.readingPeriod);
+        setFirstFive(plan.firstFive);
+        setManualStrategies(plan.manualStrategies);
 
-    setFirstFive([null, null, null, null, null]);
-    setManualStrategies("");
-    setSelectedDeskId(null);
+        setSelectedDeskId(null);
+        setSelectedLabelId(null);
+        setLabelDraft("");
 
-    alert("Classroom layout loaded. Please reassign your students.");
+        alert("Seating plan loaded successfully.");
+      } catch {
+        alert("Unable to load the seating plan. Check your password or file.");
+        return;
+      }
+    }
+
+    setPasswordDialogOpen(false);
+    setPassword("");
+    setPasswordAction(null);
+    setSelectedFile(null);
+  };
+
+  const closePasswordDialog = () => {
+    setPasswordDialogOpen(false);
+    setPassword("");
+    setPasswordAction(null);
+    setSelectedFile(null);
   };
 
   const resetPlan = () => {
@@ -618,6 +679,72 @@ function SeatingEditor() {
     <div className={`seating-page ${printMode ? `print-${printMode}` : ""}`}>
       <header className="seating-header">
         <div>
+          {passwordDialogOpen && (
+            <div className="password-dialog-overlay">
+              <div
+                className="password-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="password-dialog-title"
+              >
+                <h2 id="password-dialog-title">
+                  {passwordAction === "save"
+                    ? "Encrypt seating plan"
+                    : "Unlock seating plan"}
+                </h2>
+
+                <p>
+                  {passwordAction === "save"
+                    ? "Create a password with at least 8 characters."
+                    : "Enter the password used to encrypt this seating plan."}
+                </p>
+
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void processPassword();
+                  }}
+                >
+                  <label htmlFor="plan-password">Password</label>
+
+                  <input
+                    id="plan-password"
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete={
+                      passwordAction === "save"
+                        ? "new-password"
+                        : "current-password"
+                    }
+                    minLength={passwordAction === "save" ? 8 : undefined}
+                    required
+                    autoFocus
+                  />
+
+                  <div className="password-dialog-actions">
+                    <button type="button" onClick={closePasswordDialog}>
+                      Cancel
+                    </button>
+
+                    <button type="submit">
+                      {passwordAction === "save"
+                        ? "Encrypt and Save"
+                        : "Unlock and Load"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".seatplan,.json"
+            style={{ display: "none" }}
+            onChange={loadPlan}
+          />
+
           <p className="page-eyebrow">CLASSROOM MANAGEMENT</p>
           <h1>Classroom seating plan - HAPU</h1>
           <p>Arrange seats and assign students to your classroom.</p>
@@ -755,7 +882,7 @@ function SeatingEditor() {
               <button
                 type="button"
                 className="layout-button"
-                onClick={loadPlan}
+                onClick={() => fileInputRef.current?.click()}
               >
                 Load Plan
               </button>
